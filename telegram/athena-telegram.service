@@ -1,0 +1,16 @@
+[Unit]
+Description=Athena Telegram bot (OpenJarvis)
+# Stop retrying after repeated failures instead of looping forever.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+WorkingDirectory=%h
+EnvironmentFile=%h/.openjarvis/telegram.env
+ExecStartPre=%h/.openjarvis/.venv/bin/python %h/athena/telegram/check.py
+ExecStart=%h/.openjarvis/.venv/bin/jarvis serve --host 127.0.0.1 --agent simple
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
