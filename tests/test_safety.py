@@ -12,16 +12,20 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "telegram"))
 
+# The VM has httpx. Stand in for it where it is not installed.
+sys.modules.setdefault("httpx", mock.MagicMock())
+
 import guard  # noqa: E402
 from safety import actionlog, killswitch  # noqa: E402
 
 
-def fake_channel():
+def fake_channel(plugins=None):
     """A stand-in with the parts of TelegramChannel that the guard uses."""
 
     class Channel:
         def __init__(self):
             self._handlers = []
+            self._token = "test-token"
             self.sent = []
 
         def on_message(self, handler):
@@ -38,7 +42,7 @@ def fake_channel():
         def wait(self):
             self._athena_worker.submit(lambda: None).result(timeout=5)
 
-    guard.install(Channel)
+    guard.install(Channel, plugins)
     return Channel()
 
 
@@ -120,6 +124,24 @@ class SafetyTest(unittest.TestCase):
         self.release.set()
         self.channel.wait()
         self.assertNotIn("reply to slow", self.channel.sent)
+
+    def test_plugin_command_replies_and_respects_stop(self):
+        def run(reply, cancelled):
+            reply("from plugin")
+            return "done"
+
+        channel = fake_channel({"/mail": run})
+        channel.on_message(self.fail)
+        with mock.patch.object(guard, "send_plain") as send:
+            channel.receive("/mail")
+            channel.wait()
+            send.assert_called_once_with("test-token", "1", "from plugin")
+            self.assertEqual(self.entries()[-1]["action"], "mail")
+            channel.receive("/stop")
+            channel.receive("/mail")
+            channel.wait()
+            send.assert_called_once()
+        self.assertEqual(self.entries()[-1]["result"], "refused: stopped")
 
     def test_log_holds_no_message_text(self):
         self.channel.receive("my secret plan")
