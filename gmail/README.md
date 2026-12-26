@@ -56,3 +56,17 @@ the app at myaccount.google.com/connections.
 - It replies to one address only, not reply-all, and warns if that address
   differs from the sender.
 - The draft text passes through Telegram.
+
+## Forwarding
+
+`/forward the invoice from Acme to Alex`
+
+1. If several emails or addresses match, answer with `/forward <number>`.
+2. Athena shows the recipient, the email and its attachment names.
+3. React 👍 to send, or 👎 to cancel.
+
+- Only your request decides what is searched and who receives it.
+- The address comes from your request, your Google contacts, or mail you have
+  sent. Contacts needs the People API enabled in your Google Cloud project;
+  without it, sent mail is still searched.
+- Attachments are passed on unopened.
