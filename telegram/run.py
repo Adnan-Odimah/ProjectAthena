@@ -18,6 +18,7 @@ def main():
         TelegramChannel, plugins={"/mail": mail.command, "/draft": draft.command}
     )
     guard.listen_for_reactions(TelegramChannel)
+    guard.exit_if_listener_dies(TelegramChannel)
     jarvis()
 
 

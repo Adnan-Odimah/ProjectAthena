@@ -7,6 +7,7 @@ through OpenJarvis, so they are checked against the allowlist here.
 """
 
 import logging
+import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -221,6 +222,29 @@ def install(channel_class, plugins=None):
     channel_class.on_message = on_message
     channel_class.send = send
     channel_class.react = react
+
+
+def exit_if_listener_dies(channel_class):
+    """End the process if Telegram polling stops unasked, so systemd restarts it.
+
+    OpenJarvis only logs this at debug level and carries on, deaf.
+    """
+    original_lifecycle = channel_class._run_polling_lifecycle
+
+    async def lifecycle(self, app, async_stop_event):
+        reason = "it returned"
+        try:
+            await original_lifecycle(self, app, async_stop_event)
+        except BaseException as e:
+            # Only the type: the message can contain the URL with the token.
+            reason = type(e).__name__
+            raise
+        finally:
+            if not self._stop_event.is_set():
+                logger.error("Telegram listener stopped (%s); restarting", reason)
+                os._exit(1)
+
+    channel_class._run_polling_lifecycle = lifecycle
 
 
 def listen_for_reactions(channel_class):
