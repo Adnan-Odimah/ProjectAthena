@@ -1,8 +1,7 @@
 [Unit]
 Description=Athena Telegram bot (OpenJarvis)
-# Stop retrying after repeated failures instead of looping forever.
-StartLimitIntervalSec=600
-StartLimitBurst=5
+# Keep retrying: a network outage must not leave the bot down for good.
+StartLimitIntervalSec=0
 
 [Service]
 WorkingDirectory=%h

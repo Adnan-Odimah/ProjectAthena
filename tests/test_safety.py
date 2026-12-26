@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import sys
@@ -202,6 +203,37 @@ class SafetyTest(unittest.TestCase):
         with mock.patch.object(guard.time, "monotonic", return_value=later):
             self.react(channel)
         self.assertEqual(self.done, [])
+
+    def run_listener(self, lifecycle, stop_requested):
+        class Channel:
+            _run_polling_lifecycle = lifecycle
+
+            def __init__(self):
+                self._stop_event = threading.Event()
+                if stop_requested:
+                    self._stop_event.set()
+
+        guard.exit_if_listener_dies(Channel)
+        with mock.patch.object(guard.os, "_exit") as leave:
+            try:
+                asyncio.run(Channel()._run_polling_lifecycle(None, None))
+            except ValueError:
+                pass
+        return leave
+
+    def test_dead_listener_ends_the_process(self):
+        async def fails(self, app, event):
+            raise ValueError("https://api.telegram.org/botSECRET/getMe")
+
+        with self.assertLogs(guard.logger) as logs:
+            self.run_listener(fails, False).assert_called_once_with(1)
+        self.assertNotIn("SECRET", "".join(logs.output))
+
+    def test_requested_stop_does_not_end_the_process(self):
+        async def returns(self, app, event):
+            return None
+
+        self.run_listener(returns, True).assert_not_called()
 
     def test_log_holds_no_message_text(self):
         self.channel.receive("my secret plan")
