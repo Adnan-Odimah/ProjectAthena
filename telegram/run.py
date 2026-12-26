@@ -12,9 +12,12 @@ def main():
     from openjarvis.cli import main as jarvis
 
     import guard
-    from gmail import mail
+    from gmail import draft, mail
 
-    guard.install(TelegramChannel, plugins={"/mail": mail.command})
+    guard.install(
+        TelegramChannel, plugins={"/mail": mail.command, "/draft": draft.command}
+    )
+    guard.listen_for_reactions(TelegramChannel)
     jarvis()
 
 

@@ -12,14 +12,16 @@ sys.modules.setdefault("httpx", mock.MagicMock())
 from gmail import mail  # noqa: E402
 
 EMAIL = SimpleNamespace(
-    author="Eve <eve@example.com>", title="See https://bad.example/x", content="hi"
+    author="Eve <eve@example.com>", title="See https://bad.example/x",
+    content="hi",
+    source_id="m1",
 )
 
 
 class MailTest(unittest.TestCase):
     def run_command(self, emails, model=lambda e: "Summary", cancelled=lambda: False):
         self.sent = []
-        return mail.command(self.sent.append, cancelled, lambda: emails, model)
+        return mail.command(self.sent.append, cancelled, "", lambda: emails, model)
 
     def test_one_reply_per_email_without_links(self):
         result = self.run_command([EMAIL, EMAIL], lambda e: "Go to www.bad.example/?d=1")
