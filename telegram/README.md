@@ -47,10 +47,11 @@ All commands run on the Jarvis VM.
     journalctl --user -u athena-telegram -f
     systemctl --user stop athena-telegram
 
-`/stop` and `/status` do not work from Telegram yet.
+`/stop`, `/status` and `/resume` work from Telegram: see
+[safety](../safety/README.md).
 
 ## Limits
 
 - The check runs when the service starts. Restart after editing the config.
-- Running `jarvis serve` by hand skips the check.
+- Running `jarvis serve` by hand skips the check and the kill switch.
 - Messages from other chats are ignored and not logged.
