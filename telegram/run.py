@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-# The repo root, for `safety`. This script's own folder is already on the path.
+# The repo root, for `safety` and the plug-ins. This script's own folder is already on the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
@@ -12,8 +12,9 @@ def main():
     from openjarvis.cli import main as jarvis
 
     import guard
+    from gmail import mail
 
-    guard.install(TelegramChannel)
+    guard.install(TelegramChannel, plugins={"/mail": mail.command})
     jarvis()
 
 
