@@ -7,6 +7,9 @@ StartLimitBurst=5
 [Service]
 WorkingDirectory=%h
 EnvironmentFile=%h/.openjarvis/telegram.env
+# OpenJarvis otherwise finds NVIDIA's hosted API at startup and may fall back to
+# it when Ollama is down. A closed local port keeps messages on the homelab.
+Environment=NIM_HOST=http://127.0.0.1:9
 ExecStartPre=%h/.openjarvis/.venv/bin/python %h/athena/telegram/check.py
 ExecStart=%h/.openjarvis/.venv/bin/python %h/athena/telegram/run.py serve --host 127.0.0.1 --agent simple
 Restart=on-failure
