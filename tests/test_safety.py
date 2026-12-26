@@ -26,6 +26,7 @@ def fake_channel(plugins=None):
         def __init__(self):
             self._handlers = []
             self._token = "test-token"
+            self._allowed_chat_ids = "1"
             self.sent = []
 
         def on_message(self, handler):
@@ -126,7 +127,7 @@ class SafetyTest(unittest.TestCase):
         self.assertNotIn("reply to slow", self.channel.sent)
 
     def test_plugin_command_replies_and_respects_stop(self):
-        def run(reply, cancelled):
+        def run(reply, cancelled, args):
             reply("from plugin")
             return "done"
 
@@ -142,6 +143,65 @@ class SafetyTest(unittest.TestCase):
             channel.wait()
             send.assert_called_once()
         self.assertEqual(self.entries()[-1]["result"], "refused: stopped")
+
+    def ask_for_approval(self):
+        self.done = []
+
+        def run(reply, cancelled, args):
+            def approve():
+                self.done.append(args)
+                return "sent", "Sent."
+
+            reply("draft", approve=approve)
+            return "awaiting approval"
+
+        channel = fake_channel({"/draft": run})
+        channel.on_message(self.fail)
+        with mock.patch.object(guard, "send_plain", return_value=77):
+            channel.receive("/draft 1")
+            channel.wait()
+        return channel
+
+    def react(self, channel, emoji="👍", chat=1, user=1, message=77):
+        channel.react(chat, user, message, {emoji})
+        channel.wait()
+
+    def test_thumbs_up_approves_once(self):
+        channel = self.ask_for_approval()
+        self.assertEqual(self.done, [])
+        self.react(channel)
+        self.react(channel)
+        self.assertEqual(self.done, ["1"])
+
+    def test_others_cannot_approve(self):
+        channel = self.ask_for_approval()
+        self.react(channel, chat=2, user=2)
+        self.react(channel, user=2)
+        self.react(channel, message=78)
+        self.react(channel, emoji="❤")
+        self.assertEqual(self.done, [])
+        self.react(channel)
+        self.assertEqual(self.done, ["1"])
+
+    def test_thumbs_down_cancels(self):
+        channel = self.ask_for_approval()
+        self.react(channel, "👎")
+        self.react(channel)
+        self.assertEqual(self.done, [])
+
+    def test_stop_cancels_pending_approval_even_after_resume(self):
+        channel = self.ask_for_approval()
+        channel.receive("/stop")
+        channel.receive("/resume")
+        self.react(channel)
+        self.assertEqual(self.done, [])
+
+    def test_old_approval_expires(self):
+        channel = self.ask_for_approval()
+        later = guard.time.monotonic() + guard._APPROVAL_SECONDS + 1
+        with mock.patch.object(guard.time, "monotonic", return_value=later):
+            self.react(channel)
+        self.assertEqual(self.done, [])
 
     def test_log_holds_no_message_text(self):
         self.channel.receive("my secret plan")

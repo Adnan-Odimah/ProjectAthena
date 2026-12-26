@@ -13,6 +13,8 @@ import httpx
 logger = logging.getLogger(__name__)
 
 LIMIT = 5
+# Number shown by the last /mail -> Gmail message ID, for /draft. Not saved.
+numbered = {}
 _QUERY = "is:unread in:inbox newer_than:7d"
 _PROMPT = (
     "Summarise the email between the markers for its recipient. Sentence 1: what "
@@ -40,12 +42,11 @@ def unread_emails():
     return list(itertools.islice(gmail.sync(query_extra=_QUERY), LIMIT))
 
 
-def summarise(email):
+def ask_model(system, user):
     # Calls Ollama directly, so email text cannot be routed to another engine.
     from openjarvis.core.config import load_config
 
     config = load_config()
-    body = f"From: {email.author}\nSubject: {email.title}\n\n{email.content[:6000]}"
     response = httpx.post(
         f"{config.engine.ollama.host.rstrip('/')}/api/chat",
         json={
@@ -53,8 +54,8 @@ def summarise(email):
             "stream": False,
             "think": False,
             "messages": [
-                {"role": "system", "content": _PROMPT},
-                {"role": "user", "content": f"<<<EMAIL\n{body}\nEMAIL>>>"},
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
             ],
         },
         timeout=300,
@@ -63,8 +64,14 @@ def summarise(email):
     return response.json()["message"]["content"]
 
 
-def command(reply, cancelled, fetch=unread_emails, model=summarise):
+def summarise(email):
+    body = f"From: {email.author}\nSubject: {email.title}\n\n{email.content[:6000]}"
+    return ask_model(_PROMPT, f"<<<EMAIL\n{body}\nEMAIL>>>")
+
+
+def command(reply, cancelled, args="", fetch=unread_emails, model=summarise):
     """Run /mail. Returns the result line for the action log."""
+    numbered.clear()
     try:
         emails = fetch()
         if emails is None:
@@ -77,8 +84,9 @@ def command(reply, cancelled, fetch=unread_emails, model=summarise):
             if cancelled():
                 return f"stopped after {done}"
             summary = clean(model(email), 600)
+            numbered[str(done + 1)] = email.source_id
             reply(
-                f"From: {clean(email.author, 100)}\n"
+                f"{done + 1}. From: {clean(email.author, 100)}\n"
                 f"Subject: {clean(email.title, 150)}\n{summary}"
             )
         return f"{len(emails)} summarised"

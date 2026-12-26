@@ -23,9 +23,10 @@ Send `/mail` in Telegram for summaries of up to 5 unread emails from the last
 
 ## Access
 
-OpenJarvis's sign-in grants more than `/mail` uses: it can change and trash
-mail and edit calendar events, and read Drive, contacts and tasks. `/mail` only
-reads. To revoke, remove the app at myaccount.google.com/connections.
+OpenJarvis's sign-in grants more than Athena uses: it can read, change, trash
+and **send** mail, edit calendar events, and read Drive, contacts and tasks.
+`/mail` only reads. Athena sends only a reply you approved. To revoke, remove
+the app at myaccount.google.com/connections.
 
 ## Protection
 
@@ -35,3 +36,21 @@ reads. To revoke, remove the app at myaccount.google.com/connections.
 - A hostile email can still distort its own summary.
 - Sender, subject and summary pass through Telegram, which does not end-to-end
   encrypt bot chats.
+
+## Replies
+
+1. `/mail`, which numbers the summaries.
+2. `/draft 2`, or `/draft 2 say Friday works`.
+3. Athena saves a Gmail draft and shows you the recipient, subject and text.
+4. React 👍 to send it, or 👎 to cancel.
+
+- Only your reaction counts. Approvals expire after 24 hours, and `/stop` or a
+  restart cancels them. No reaction means nothing is sent.
+- A draft with a `[placeholder]`, a removed link, or bank or account details
+  cannot be approved. One that mentions money carries a warning.
+- **Read every draft.** In testing, a hostile email could still make the local
+  model agree to things. Your reaction is the safeguard.
+- If the draft was changed in Gmail, Athena will not send it.
+- It replies to one address only, not reply-all, and warns if that address
+  differs from the sender.
+- The draft text passes through Telegram.
