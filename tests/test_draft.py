@@ -54,8 +54,10 @@ class DraftTest(unittest.TestCase):
         mail.numbered.clear()
         mail.numbered["1"] = "m1"
         self.addCleanup(mail.numbered.clear)
+        draft.context.clear()
+        self.addCleanup(draft.context.clear)
 
-    def run_draft(self, fake, text="Friday works.", args="1", cancelled=False):
+    def run_draft(self, fake, text="Friday works.", args="1", cancelled=False, asks=()):
         fakes = (("_api", fake.api), ("_text", lambda payload: payload["body"]))
         for name, value in fakes:
             patcher = mock.patch.object(draft, name, value)
@@ -67,8 +69,18 @@ class DraftTest(unittest.TestCase):
             self.shown.append(message)
             self.approve = approve
 
+        def model(source, notes, name):
+            self.notes = notes
+            return text
+
         return draft.command(
-            reply, lambda: cancelled, args, lambda: None, lambda source, note: text
+            reply,
+            lambda: cancelled,
+            args,
+            lambda: None,
+            model,
+            lambda source, notes: list(asks),
+            lambda gmail: "Alex",
         )
 
     def test_nothing_is_sent_without_approval(self):
@@ -105,6 +117,29 @@ class DraftTest(unittest.TestCase):
         result = self.run_draft(FakeGmail(), "I can pay on [date].")
         self.assertEqual(result, "saved with gaps")
         self.assertIsNone(self.approve)
+
+    def test_asks_first_then_writes_from_the_answer(self):
+        fake = FakeGmail()
+        asks = ["When can you pay?"]
+        self.assertEqual(self.run_draft(fake, asks=asks), "asked questions")
+        self.assertIn("When can you pay?", self.shown[0])
+        self.assertIsNone(fake.draft)
+        # Asked once only, even if the model would ask again.
+        result = self.run_draft(fake, args="1 month end", asks=asks)
+        self.assertEqual(result, "saved, awaiting approval")
+        self.assertEqual(self.notes, "month end")
+
+    def test_later_notes_are_added(self):
+        self.run_draft(FakeGmail(), args="1 friday")
+        self.run_draft(FakeGmail(), args="1 no, saturday")
+        self.assertEqual(self.notes, "friday; no, saturday")
+
+    def test_bare_yes_and_no_are_spelt_out(self):
+        for note in ("ok", "Yes!", " yep "):
+            self.assertTrue(draft.spell_out(note).startswith("Yes."))
+        self.assertTrue(draft.spell_out("nope").startswith("No."))
+        for note in ("not friday", "ok but after 3", "friday; no"):
+            self.assertEqual(draft.spell_out(note), note)
 
     def test_bank_details_cannot_be_approved(self):
         for text in (

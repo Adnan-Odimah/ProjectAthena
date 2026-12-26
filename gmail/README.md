@@ -40,7 +40,9 @@ the app at myaccount.google.com/connections.
 ## Replies
 
 1. `/mail`, which numbers the summaries.
-2. `/draft 2`, or `/draft 2 say Friday works`.
+2. `/draft 2`, or `/draft 2 not friday, saturday?`. Your words are notes for the
+   email, not its text. If Athena needs a decision or fact from you, it asks;
+   answer with `/draft 2 <answers>`. It asks once per email.
 3. Athena saves a Gmail draft and shows you the recipient, subject and text.
 4. React 👍 to send it, or 👎 to cancel.
 
