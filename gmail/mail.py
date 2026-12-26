@@ -42,7 +42,7 @@ def unread_emails():
     return list(itertools.islice(gmail.sync(query_extra=_QUERY), LIMIT))
 
 
-def ask_model(system, user):
+def ask_model(system, user, think=False, **extra):
     # Calls Ollama directly, so email text cannot be routed to another engine.
     from openjarvis.core.config import load_config
 
@@ -52,11 +52,12 @@ def ask_model(system, user):
         json={
             "model": config.intelligence.default_model,
             "stream": False,
-            "think": False,
+            "think": think,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
+            **extra,
         },
         timeout=300,
     )
