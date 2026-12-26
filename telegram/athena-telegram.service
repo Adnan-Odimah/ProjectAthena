@@ -8,7 +8,7 @@ StartLimitBurst=5
 WorkingDirectory=%h
 EnvironmentFile=%h/.openjarvis/telegram.env
 ExecStartPre=%h/.openjarvis/.venv/bin/python %h/athena/telegram/check.py
-ExecStart=%h/.openjarvis/.venv/bin/jarvis serve --host 127.0.0.1 --agent simple
+ExecStart=%h/.openjarvis/.venv/bin/python %h/athena/telegram/run.py serve --host 127.0.0.1 --agent simple
 Restart=on-failure
 RestartSec=30
 
